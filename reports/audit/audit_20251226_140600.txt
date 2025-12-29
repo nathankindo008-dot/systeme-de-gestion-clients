@@ -1,0 +1,15 @@
+
+╔════════════════════════════════════════════════════════════════════════════╗
+║                        RAPPORT D'AUDIT COMPLET                            ║
+║                         SIGASC - Qualité Données                          ║
+╚════════════════════════════════════════════════════════════════════════════╝
+
+Date: 2025-12-26T14:05:56.069106
+Clients vérifiés: 16
+
+Doublons: 8
+Outliers: 0
+NA/Invalides: 0
+Erreurs logiques: 0
+
+TOTAL ANOMALIES: 8
