@@ -33,8 +33,9 @@ class BaseView(ttk.Frame, ABC):
         self.controller = controller
         self.db = db
         
-        # Configure le style
-        self.configure(padding=20)
+        # Configure le style avec fond du thème
+        from src.app.gui import theme
+        self.configure(padding=0)
         
         # Créer l'interface
         self.create_widgets()

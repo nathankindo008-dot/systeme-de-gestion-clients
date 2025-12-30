@@ -10,6 +10,7 @@ from src.utils.logger import setup_logger
 from src.services.database.database_manager import DatabaseManager
 from src import config
 from pathlib import Path
+from src.app.gui import theme
 try:
     from PIL import Image, ImageTk
 except Exception:
@@ -25,6 +26,8 @@ from src.app.gui.views.viz_view import VizView
 from src.app.gui.views.scoring_view import ScoringView
 from src.app.gui.views.export_view import ExportView
 from src.app.gui.views.clients_view import ClientsView
+from src.app.gui.views.settings_view import SettingsView
+from src.app.gui.views.about_view import AboutView
 
 # Import des widgets
 from src.app.gui.widgets.custom_widgets import StatusBar, LoadingOverlay
@@ -80,6 +83,11 @@ class AppGUI:
         """Configure la fenêtre principale"""
         self.root.title(config.WINDOW_TITLE)
         self.root.geometry(f"{config.WINDOW_WIDTH}x{config.WINDOW_HEIGHT}")
+        # Couleur de fond générale
+        try:
+            self.root.configure(bg=theme.BACKGROUND)
+        except Exception:
+            pass
         
         # Configurer les colonnes/lignes
         self.root.columnconfigure(1, weight=1)
@@ -92,7 +100,12 @@ class AppGUI:
         header.grid(row=0, column=1, sticky=EW)
         header.columnconfigure(0, weight=1)
 
-        title = ttk.Label(header, text="SIGASC", font=("Segoe UI", 18, "bold"), bootstyle="primary")
+        title = ttk.Label(
+            header,
+            text="SIGASC",
+            font=("Segoe UI", 18, "bold"),
+            bootstyle="primary",
+        )
         title.grid(row=0, column=0, sticky=W)
 
         # Theme toggle
@@ -115,18 +128,98 @@ class AppGUI:
 
         # Move sidebar to row 1 now (content uses row 1)
         # ============================================================
-        # SIDEBAR (Navigation)
+        # SIDEBAR (Navigation) avec fond coloré et OMBRE RÉELLE
         # ============================================================
-        self.sidebar = ttk.Frame(self.root, padding=10, width=220)
-        self.sidebar.grid(row=1, column=0, rowspan=2, sticky=NSEW, padx=5, pady=5)
-        self.sidebar.grid_propagate(False)  # Garder la largeur fixe
+        # Container pour l'ombre de la sidebar
+        sidebar_shadow_container = tk.Frame(self.root, bg=theme.BACKGROUND)
+        sidebar_shadow_container.grid(row=1, column=0, rowspan=2, sticky=NSEW, padx=5, pady=5)
         
-        # Titre SIGASC
-        title = ttk.Label(
+        # Créer les couches d'ombre pour la sidebar
+        sidebar_shadow_depth = 4
+        for i in range(sidebar_shadow_depth):
+            offset = i + 1
+            alpha = max(0.01, 0.05 - (i * 0.01))
+            shadow_color = f"#{int(200 * alpha):02x}{int(200 * alpha):02x}{int(200 * alpha):02x}"
+            
+            shadow_frame = tk.Frame(
+                sidebar_shadow_container,
+                bg=shadow_color,
+                relief=tk.FLAT
+            )
+            shadow_frame.place(
+                x=offset, 
+                y=offset, 
+                relwidth=1.0, 
+                relheight=1.0,
+                anchor="nw"
+            )
+            shadow_frame.lower()
+        
+        # Container avec fond blanc pour la sidebar (avec offset pour l'ombre)
+        sidebar_bg = tk.Frame(
+            sidebar_shadow_container, 
+            bg=theme.SURFACE, 
+            width=220,
+            relief=tk.FLAT,
+            borderwidth=1,
+            highlightbackground=theme.BORDER_COLOR,
+            highlightthickness=1
+        )
+        sidebar_bg.pack(fill=tk.BOTH, expand=True, padx=(sidebar_shadow_depth, sidebar_shadow_depth),
+                       pady=(sidebar_shadow_depth, sidebar_shadow_depth))
+        sidebar_bg.pack_propagate(False)
+        
+        # Canvas avec scrollbar pour la sidebar
+        sidebar_canvas = tk.Canvas(
+            sidebar_bg,
+            bg=theme.SURFACE,
+            highlightthickness=0,
+            borderwidth=0,
+            width=220
+        )
+        sidebar_scrollbar = ttk.Scrollbar(
+            sidebar_bg,
+            orient=tk.VERTICAL,
+            command=sidebar_canvas.yview,
+            bootstyle="primary-round"
+        )
+        
+        self.sidebar = tk.Frame(sidebar_canvas, bg=theme.SURFACE, width=220)
+        
+        def update_sidebar_scrollregion(event=None):
+            sidebar_canvas.update_idletasks()
+            sidebar_canvas.configure(scrollregion=sidebar_canvas.bbox("all"))
+        
+        self.sidebar.bind("<Configure>", update_sidebar_scrollregion)
+        
+        sidebar_window = sidebar_canvas.create_window((0, 0), window=self.sidebar, anchor="nw")
+        sidebar_canvas.configure(yscrollcommand=sidebar_scrollbar.set)
+        
+        # Bind mousewheel pour sidebar (seulement quand la souris est sur la sidebar)
+        def _on_sidebar_mousewheel(event):
+            if event.widget == sidebar_canvas or event.widget == self.sidebar:
+                sidebar_canvas.yview_scroll(int(-1 * (event.delta / 120)), "units")
+        
+        sidebar_canvas.bind("<MouseWheel>", _on_sidebar_mousewheel)
+        self.sidebar.bind("<MouseWheel>", _on_sidebar_mousewheel)
+        
+        sidebar_canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        sidebar_scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+        
+        # Ajuster la largeur du frame scrollable
+        def _on_sidebar_canvas_configure(event):
+            canvas_width = event.width
+            if canvas_width > 0:
+                sidebar_canvas.itemconfig(sidebar_window, width=canvas_width)
+        sidebar_canvas.bind("<Configure>", _on_sidebar_canvas_configure)
+        
+        # Titre SIGASC avec style amélioré - BIEN VISIBLE
+        title = tk.Label(
             self.sidebar,
             text="SIGASC",
-            font=("Segoe UI", 18, "bold"),
-            bootstyle="primary"
+            font=("Segoe UI", 22, "bold"),
+            bg=theme.SURFACE,
+            fg=theme.PRIMARY_DARK,  # Bleu foncé pour meilleure lisibilité
         )
         # Try to load logo from data/ if present
         logo_path = Path(config.PROJECT_ROOT) / "data" / "logo.jpeg"
@@ -141,20 +234,21 @@ class AppGUI:
         if Image and ImageTk and logo_path.exists():
             try:
                 img = Image.open(logo_path)
-                img = img.resize((64, 64), Image.LANCZOS)
+                img = img.resize((70, 70), Image.LANCZOS)
                 photo = ImageTk.PhotoImage(img)
-                logo_label = ttk.Label(self.sidebar, image=photo)
+                logo_label = tk.Label(self.sidebar, image=photo, bg=theme.SURFACE)
                 logo_label.image = photo
-                logo_label.pack(pady=(6, 4))
+                logo_label.pack(pady=(15, 10))
             except Exception:
-                title.pack(pady=(12, 8))
+                title.pack(pady=(20, 15))
         else:
-            title.pack(pady=(12, 8))
+            title.pack(pady=(20, 15))
         
-        # Séparateur
-        ttk.Separator(self.sidebar, orient=HORIZONTAL).pack(fill=X, pady=5)
+        # Séparateur coloré
+        sep_frame = tk.Frame(self.sidebar, bg=theme.BORDER_COLOR, height=2)
+        sep_frame.pack(fill=X, pady=10, padx=10)
         
-        # Boutons de navigation
+        # Boutons de navigation avec style amélioré
         self.nav_buttons = {}
         pages = [
             ("dashboard", "🏠 Dashboard", "Vue d'ensemble"),
@@ -165,6 +259,8 @@ class AppGUI:
             ("viz", "📈 Visualisations", "Graphiques"),
             ("scoring", "🎯 Scoring", "Calcul des scores"),
             ("export", "💾 Export", "Exporter les résultats"),
+            ("settings", "⚙️ Paramètres", "Configuration"),
+            ("about", "ℹ️ À propos", "Informations"),
         ]
         
         for page_key, label, tooltip in pages:
@@ -172,33 +268,35 @@ class AppGUI:
                 self.sidebar,
                 text=label,
                 command=lambda key=page_key: self.show_view(key),
-                width=24,
-                bootstyle="secondary"
+                width=26,
+                bootstyle="secondary-outline",
             )
-            btn.pack(fill=X, pady=6)
+            btn.pack(fill=X, pady=4, padx=10)
             self.nav_buttons[page_key] = btn
         
-        # Séparateur
-        ttk.Separator(self.sidebar, orient=HORIZONTAL).pack(fill=X, pady=5)
+        # Séparateur coloré
+        sep_frame2 = tk.Frame(self.sidebar, bg=theme.BORDER_COLOR, height=2)
+        sep_frame2.pack(fill=X, pady=15, padx=10)
         
-        # Boutons spéciaux
-        btn_settings = ttk.Button(self.sidebar, text="⚙️ Paramètres", width=24, bootstyle="outline-secondary")
-        btn_settings.pack(fill=X, pady=(8,4))
-        
+        # Bouton quitter
         btn_exit = ttk.Button(
             self.sidebar,
             text="🚪 Quitter",
             command=self.root.quit,
-            width=24,
-            bootstyle="danger"
+            width=26,
+            bootstyle="danger",
         )
-        btn_exit.pack(fill=X, pady=(4,6))
+        btn_exit.pack(fill=X, pady=(0, 10), padx=10)
         
         # ============================================================
         # CONTENT AREA (Pages)
         # ============================================================
-        self.content_frame = ttk.Frame(self.root)
-        self.content_frame.grid(row=0, column=1, rowspan=2, sticky=NSEW, padx=5, pady=5)
+        # Container avec fond du thème
+        content_bg = tk.Frame(self.root, bg=theme.BACKGROUND)
+        content_bg.grid(row=0, column=1, rowspan=2, sticky=NSEW, padx=5, pady=5)
+        
+        self.content_frame = ttk.Frame(content_bg)
+        self.content_frame.pack(fill=tk.BOTH, expand=True)
         self.content_frame.columnconfigure(0, weight=1)
         self.content_frame.rowconfigure(0, weight=1)
         
@@ -212,7 +310,7 @@ class AppGUI:
         self._update_stats()
     
     def _create_views(self):
-        """Crée les 6 pages de l'application"""
+        """Crée toutes les pages de l'application"""
         view_classes = {
             "dashboard": DashboardView,
             "clients": ClientsView,
@@ -222,6 +320,8 @@ class AppGUI:
             "viz": VizView,
             "scoring": ScoringView,
             "export": ExportView,
+            "settings": SettingsView,
+            "about": AboutView,
         }
         
         for view_key, view_class in view_classes.items():
@@ -269,9 +369,9 @@ class AppGUI:
         for key, btn in self.nav_buttons.items():
             try:
                 if key == active_key:
-                    btn.configure(bootstyle="primary")
+                    btn.configure(bootstyle="primary")  # Bouton actif en bleu
                 else:
-                    btn.configure(bootstyle="secondary")
+                    btn.configure(bootstyle="secondary-outline")  # Boutons inactifs avec outline
             except Exception:
                 # fallback to state change if bootstyle not supported
                 if key == active_key:

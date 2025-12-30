@@ -1,9 +1,13 @@
-"""AnalysisView - Page d'analyses statistiques (version complète)"""
+"""AnalysisView - Page d'analyses statistiques (version moderne)"""
 
 import tkinter as tk
 import ttkbootstrap as ttk
 from src.app.gui.views.base_view import BaseView
 from src.app.gui.widgets.kpi_widget import KPICard
+from src.app.gui.widgets.modern_components import (
+    ModernSection, ModernCard, ActionBar, FilterBar, StatsGrid
+)
+from src.app.gui import theme
 from src.services.analytics.analyzer import Analyzer
 from src.utils.logger import setup_logger
 import tkinter.messagebox as messagebox
@@ -12,85 +16,100 @@ logger = setup_logger(__name__)
 
 
 class AnalysisView(BaseView):
-    """Page d'analyses statistiques"""
+    """Page d'analyses statistiques avec design moderne"""
     
     def create_widgets(self):
-        """Crée les widgets de la page d'analyse"""
-        # Titre
-        title = ttk.Label(
-            self,
-            text="📊 Analyses Statistiques",
-            font=("Segoe UI", 18, "bold"),
-            bootstyle="primary"
-        )
-        title.pack(pady=8)
-
-        # Description
-        desc = ttk.Label(
-            self,
-            text="Moyenne, médiane, variance, répartitions, tableaux croisés.",
-            wraplength=700,
-            bootstyle="secondary"
-        )
-        desc.pack(pady=4)
+        """Crée les widgets de la page d'analyse avec design moderne et SCROLL"""
         
-        # Options de filtrage
-        filter_frame = ttk.Labelframe(self, text="Filtres", padding=10)
-        filter_frame.pack(fill=tk.X, padx=10, pady=10)
+        # Frame scrollable
+        from src.app.gui.widgets.scrollable_frame import ScrollableFrame
+        scroll_frame = ScrollableFrame(self)
+        scroll_frame.pack(fill=tk.BOTH, expand=True)
+        scroll_content = scroll_frame.get_content_frame()
         
-        ttk.Label(filter_frame, text="Région:").pack(side=tk.LEFT, padx=5)
-        self.region_combo = ttk.Combobox(
-            filter_frame,
-            values=["Toutes", "Île-de-France", "Bretagne", "Occitanie"],
-            state="readonly",
-            width=20
+        # Section principale
+        main_section = ModernSection(
+            scroll_content,
+            title="Analyses Statistiques",
+            icon="📊",
+            description="Moyenne, médiane, variance, répartitions, tableaux croisés"
         )
-        self.region_combo.pack(side=tk.LEFT, padx=5)
-        self.region_combo.set("Toutes")
+        main_section.pack(fill=tk.BOTH, expand=True, padx=15, pady=15)
         
-        ttk.Label(filter_frame, text="Tranche d'âge:").pack(side=tk.LEFT, padx=5)
-        self.age_combo = ttk.Combobox(
-            filter_frame,
-            values=["Tous", "18-30", "30-50", "50+"],
-            state="readonly",
-            width=15
+        content = main_section.get_content_frame()
+        
+        # Barre de filtres moderne
+        self.filter_bar = FilterBar(content)
+        self.filter_bar.pack(fill=tk.X, pady=(0, 20))
+        
+        self.region_combo = self.filter_bar.add_filter(
+            "Région",
+            ["Toutes", "Île-de-France", "Bretagne", "Occitanie"],
+            default="Toutes"
         )
-        self.age_combo.pack(side=tk.LEFT, padx=5)
-        self.age_combo.set("Tous")
         
-        btn_analyze = ttk.Button(
-            filter_frame,
-            text="Analyser",
-            command=self.run_analysis,
-            width=15,
-            bootstyle="success"
+        self.age_combo = self.filter_bar.add_filter(
+            "Tranche d'âge",
+            ["Tous", "18-30", "30-50", "50+"],
+            default="Tous"
         )
-        btn_analyze.pack(side=tk.LEFT, padx=10)
         
-        # KPI cards
-        kpi_row = ttk.Frame(self)
-        kpi_row.pack(fill=tk.X, padx=10, pady=(10, 5))
+        # Bouton d'analyse
+        action_bar = ActionBar(content)
+        action_bar.pack(fill=tk.X, pady=(0, 20))
+        
+        action_bar.add_button(
+            "Analyser",
+            icon="🔍",
+            style="success",
+            size="large",
+            command=self.run_analysis
+        )
+        
+        action_bar.add_button(
+            "Analyser un client",
+            icon="👤",
+            style="primary",
+            size="normal",
+            command=self.analyze_specific_client
+        )
+        
+        # Grille de KPIs moderne
+        kpi_grid = StatsGrid(content, columns=3)
+        kpi_grid.pack(fill=tk.X, pady=(0, 20))
 
-        self.kpi_total_clients = KPICard(kpi_row, "👥 Clients", "0", "Total clients", color="#3498db")
-        self.kpi_total_clients.pack(side=tk.LEFT, expand=True, fill=tk.X, padx=5)
+        self.kpi_total_clients = KPICard(kpi_grid, "👥 Clients", "0", "Total clients", color=theme.INFO)
+        kpi_grid.add_stat_card(self.kpi_total_clients, row=0, col=0)
 
-        self.kpi_age_mean = KPICard(kpi_row, "👤 Âge moyen", "0", "Âge moyen", color="#6f42c1")
-        self.kpi_age_mean.pack(side=tk.LEFT, expand=True, fill=tk.X, padx=5)
+        self.kpi_age_mean = KPICard(kpi_grid, "👤 Âge moyen", "0", "Âge moyen", color="#6f42c1")
+        kpi_grid.add_stat_card(self.kpi_age_mean, row=0, col=1)
 
-        self.kpi_revenu_mean = KPICard(kpi_row, "💰 Revenu moyen", "0€", "Revenu moyen", color="#51cf66")
-        self.kpi_revenu_mean.pack(side=tk.LEFT, expand=True, fill=tk.X, padx=5)
+        self.kpi_revenu_mean = KPICard(kpi_grid, "💰 Revenu moyen", "0€", "Revenu moyen", color=theme.SUCCESS)
+        kpi_grid.add_stat_card(self.kpi_revenu_mean, row=0, col=2)
 
-        # Détails (table)
-        details_frame = ttk.Frame(self)
-        details_frame.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
+        # Carte de détails moderne
+        details_card = ModernCard(content, title="Détails des statistiques", padding=15)
+        details_card.pack(fill=tk.BOTH, expand=True)
+        details_content = details_card.get_content_frame()
 
         cols = ("Metric", "Value")
-        self.tree = ttk.Treeview(details_frame, columns=cols, show="headings", height=12)
+        self.tree = ttk.Treeview(
+            details_content,
+            columns=cols,
+            show="headings",
+            height=12,
+            bootstyle="secondary"
+        )
         for c in cols:
             self.tree.heading(c, text=c)
             self.tree.column(c, width=200)
 
-        scrollbar = ttk.Scrollbar(details_frame, orient=tk.VERTICAL, command=self.tree.yview)
+        scrollbar = ttk.Scrollbar(
+            details_content,
+            orient=tk.VERTICAL,
+            command=self.tree.yview,
+            bootstyle="secondary-round"
+        )
         self.tree.configure(yscroll=scrollbar.set)
         self.tree.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
@@ -153,3 +172,150 @@ class AnalysisView(BaseView):
                 self.tree.insert("", tk.END, values=("Erreur", str(e)))
             except Exception:
                 pass
+    
+    def analyze_specific_client(self):
+        """Analyse un client spécifique sélectionné"""
+        try:
+            if not self.analyzer or not self.db:
+                messagebox.showerror("Erreur", "Base de données non disponible")
+                return
+            
+            clients = self.db.get_all_clients()
+            
+            if not clients:
+                messagebox.showwarning("Avertissement", "Aucun client en base")
+                return
+            
+            # Créer une fenêtre de sélection de client
+            from tkinter import simpledialog
+            
+            # Créer une fenêtre de dialogue personnalisée pour sélectionner un client
+            dialog = tk.Toplevel(self)
+            dialog.title("Sélectionner un client à analyser")
+            dialog.geometry("500x400")
+            dialog.transient(self)
+            dialog.grab_set()
+            
+            # Frame pour la liste
+            list_frame = ttk.Frame(dialog, padding=10)
+            list_frame.pack(fill=tk.BOTH, expand=True)
+            
+            # Label
+            ttk.Label(
+                list_frame,
+                text="Sélectionnez un client:",
+                font=("Segoe UI", 11, "bold")
+            ).pack(anchor=tk.W, pady=(0, 10))
+            
+            # Liste des clients
+            client_listbox = tk.Listbox(list_frame, height=15, font=("Segoe UI", 10))
+            client_listbox.pack(fill=tk.BOTH, expand=True)
+            
+            # Remplir la liste
+            client_dict = {}
+            for client in clients:
+                display_text = f"ID: {client.id_client} - {client.nom_complet()} - {client.region} - {client.age} ans"
+                client_listbox.insert(tk.END, display_text)
+                client_dict[display_text] = client
+            
+            # Scrollbar
+            scrollbar = ttk.Scrollbar(list_frame, orient=tk.VERTICAL, command=client_listbox.yview)
+            scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+            client_listbox.configure(yscrollcommand=scrollbar.set)
+            
+            selected_client = [None]  # Utiliser une liste pour pouvoir modifier dans la fonction
+            
+            def on_select():
+                selection = client_listbox.curselection()
+                if selection:
+                    index = selection[0]
+                    display_text = client_listbox.get(index)
+                    selected_client[0] = client_dict[display_text]
+                    dialog.destroy()
+            
+            def on_double_click(event):
+                on_select()
+            
+            client_listbox.bind("<Double-Button-1>", on_double_click)
+            
+            # Boutons
+            btn_frame = ttk.Frame(dialog, padding=10)
+            btn_frame.pack(fill=tk.X)
+            
+            ttk.Button(
+                btn_frame,
+                text="Analyser",
+                command=on_select,
+                bootstyle="success"
+            ).pack(side=tk.RIGHT, padx=5)
+            
+            ttk.Button(
+                btn_frame,
+                text="Annuler",
+                command=dialog.destroy,
+                bootstyle="secondary"
+            ).pack(side=tk.RIGHT, padx=5)
+            
+            # Attendre la sélection
+            dialog.wait_window()
+            
+            if selected_client[0]:
+                client = selected_client[0]
+                self._display_client_analysis(client)
+        
+        except Exception as e:
+            logger.error(f"❌ Erreur analyse client: {e}")
+            messagebox.showerror("Erreur", f"Erreur: {str(e)}")
+    
+    def _display_client_analysis(self, client):
+        """Affiche l'analyse d'un client spécifique"""
+        try:
+            # Vider l'arbre
+            for it in self.tree.get_children():
+                self.tree.delete(it)
+            
+            # Afficher les informations du client
+            self.tree.insert("", tk.END, values=("=== CLIENT ===", ""))
+            self.tree.insert("", tk.END, values=("ID", str(client.id_client)))
+            self.tree.insert("", tk.END, values=("Nom complet", client.nom_complet()))
+            self.tree.insert("", tk.END, values=("Âge", f"{client.age} ans"))
+            # Convertir M/F en Masculin/Féminin pour l'affichage
+            sexe_display = client.sexe
+            if sexe_display == "M":
+                sexe_display = "Masculin"
+            elif sexe_display == "F":
+                sexe_display = "Féminin"
+            self.tree.insert("", tk.END, values=("Sexe", sexe_display))
+            self.tree.insert("", tk.END, values=("Revenu", f"{client.revenu:,.0f}€"))
+            self.tree.insert("", tk.END, values=("Région", client.region))
+            self.tree.insert("", tk.END, values=("Ancienneté", f"{client.anciennete} ans"))
+            self.tree.insert("", tk.END, values=("Score initial", f"{client.score_initial:.1f}"))
+            
+            # Analyser ce client spécifique
+            stats = self.analyzer.get_basic_stats(clients=[client])
+            
+            if stats:
+                self.tree.insert("", tk.END, values=("=== STATISTIQUES ===", ""))
+                
+                if "age" in stats:
+                    self.tree.insert("", tk.END, values=("Âge", f"{stats['age']['moyenne']:.1f} ans"))
+                
+                if "revenu" in stats:
+                    self.tree.insert("", tk.END, values=("Revenu", f"{stats['revenu']['moyenne']:,.0f}€"))
+                
+                if "anciennete" in stats:
+                    self.tree.insert("", tk.END, values=("Ancienneté", f"{stats['anciennete']['moyenne']:.1f} ans"))
+            
+            # Mettre à jour les KPIs avec les données du client
+            self.kpi_total_clients.update_value("1")
+            if stats and "age" in stats:
+                self.kpi_age_mean.update_value(f"{stats['age']['moyenne']:.1f}")
+            if stats and "revenu" in stats:
+                self.kpi_revenu_mean.update_value(f"{stats['revenu']['moyenne']:,.0f}€")
+            
+            logger.info(f"✓ Analyse client {client.id_client} complétée")
+            messagebox.showinfo("Succès", f"Analyse du client {client.nom_complet()} terminée")
+        
+        except Exception as e:
+            logger.error(f"❌ Erreur affichage analyse client: {e}")
+            messagebox.showerror("Erreur", f"Erreur: {str(e)}")

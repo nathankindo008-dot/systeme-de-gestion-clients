@@ -1,4 +1,4 @@
-"""ClientsView - Page de gestion complète des clients (CRUD)"""
+"""ClientsView - Page de gestion complète des clients (CRUD) - Version moderne"""
 
 import tkinter as tk
 import ttkbootstrap as ttk
@@ -6,85 +6,111 @@ from tkinter import messagebox
 from src.app.gui.views.base_view import BaseView
 from src.app.gui.widgets.client_form import ClientForm
 from src.app.gui.widgets.client_table import ClientTable
+from src.app.gui.widgets.modern_components import (
+    ModernSection, ModernCard, ActionBar, InfoBox
+)
+from src.app.gui import theme
 from src.utils.logger import setup_logger
 
 logger = setup_logger(__name__)
 
 
 class ClientsView(BaseView):
-    """Page de gestion des clients"""
+    """Page de gestion des clients avec design moderne"""
     
     def create_widgets(self):
-        """Crée les widgets de la page"""
+        """Crée les widgets de la page avec design moderne et SCROLL"""
         
-        # Titre
-        title = ttk.Label(
-            self,
-            text="👥 Gestion des Clients",
-            font=("Segoe UI", 20, "bold"),
-            bootstyle="primary"
+        # Frame scrollable
+        from src.app.gui.widgets.scrollable_frame import ScrollableFrame
+        scroll_frame = ScrollableFrame(self)
+        scroll_frame.pack(fill=tk.BOTH, expand=True)
+        scroll_content = scroll_frame.get_content_frame()
+        
+        # Section principale
+        main_section = ModernSection(
+            scroll_content,
+            title="Gestion des Clients",
+            icon="👥",
+            description="Ajouter, modifier ou supprimer des clients dans votre base de données"
         )
-        title.pack(pady=10)
+        main_section.pack(fill=tk.BOTH, expand=True, padx=15, pady=15)
         
-        # Description
-        desc = ttk.Label(
-            self,
-            text="Ajouter, modifier ou supprimer des clients",
-            wraplength=600
+        content = main_section.get_content_frame()
+        
+        # Barre d'actions moderne
+        action_bar = ActionBar(content)
+        action_bar.pack(fill=tk.X, pady=(0, 20))
+        
+        action_bar.add_button(
+            "Ajouter un client",
+            icon="➕",
+            style="success",
+            size="normal",
+            command=self.show_add_form
         )
-        desc.pack(pady=5)
         
-        # Bouton Ajouter
-        btn_frame = ttk.Frame(self)
-        btn_frame.pack(pady=10)
-        
-        btn_add = ttk.Button(
-            btn_frame,
-            text="➕ Ajouter un client",
-            command=self.show_add_form,
-            width=25,
-            bootstyle="success"
+        action_bar.add_button(
+            "Actualiser",
+            icon="🔄",
+            style="info",
+            size="normal",
+            command=self.refresh_table
         )
-        btn_add.pack(side=tk.LEFT, padx=5)
         
-        btn_refresh = ttk.Button(
-            btn_frame,
-            text="🔄 Actualiser",
-            command=self.refresh_table,
-            width=25,
-            bootstyle="info"
-        )
-        btn_refresh.pack(side=tk.LEFT, padx=5)
+        # Carte de recherche moderne
+        search_card = ModernCard(content, title="Recherche", padding=15)
+        search_card.pack(fill=tk.X, pady=(0, 20))
+        search_content = search_card.get_content_frame()
         
-        # Recherche
-        search_frame = ttk.Labelframe(self, text="Recherche", padding=10)
-        search_frame.pack(fill=tk.X, padx=10, pady=10)
+        search_frame = tk.Frame(search_content, bg=theme.SURFACE)
+        search_frame.pack(fill=tk.X)
         
-        ttk.Label(search_frame, text="Chercher:").pack(side=tk.LEFT, padx=5)
+        tk.Label(
+            search_frame,
+            text="Chercher:",
+            font=("Segoe UI", 10, "bold"),
+            bg=theme.SURFACE,
+            fg=theme.TEXT_MAIN
+        ).pack(side=tk.LEFT, padx=(0, 10))
+        
         self.search_var = tk.StringVar()
         self.search_var.trace("w", self._on_search)
         
-        search_entry = ttk.Entry(search_frame, textvariable=self.search_var, width=40)
-        search_entry.pack(side=tk.LEFT, padx=5)
+        search_entry = ttk.Entry(
+            search_frame,
+            textvariable=self.search_var,
+            width=50,
+            bootstyle="secondary"
+        )
+        search_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(0, 10))
         
-        # Tableau
-        table_frame = ttk.Labelframe(self, text="Clients", padding=10)
-        table_frame.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
+        # Carte tableau moderne
+        table_card = ModernCard(content, title="Liste des Clients", padding=15)
+        table_card.pack(fill=tk.BOTH, expand=True, pady=(0, 20))
+        table_content = table_card.get_content_frame()
         
         self.table = ClientTable(
-            table_frame,
+            table_content,
             self.db.get_all_clients(),
             self.show_edit_form,
             self.delete_client
         )
         self.table.pack(fill=tk.BOTH, expand=True)
         
-        # Statistiques
-        stat_frame = ttk.Labelframe(self, text="Statistiques", padding=10)
-        stat_frame.pack(fill=tk.X, padx=10, pady=10)
+        # Carte statistiques moderne
+        stats_card = ModernCard(content, title="Statistiques", padding=15)
+        stats_card.pack(fill=tk.X)
+        stats_content = stats_card.get_content_frame()
         
-        self.stat_label = ttk.Label(stat_frame, text="", font=("Segoe UI", 10))
-        self.stat_label.pack()
+        self.stat_label = tk.Label(
+            stats_content,
+            text="",
+            font=("Segoe UI", 11),
+            bg=theme.SURFACE,
+            fg=theme.TEXT_MAIN
+        )
+        self.stat_label.pack(anchor=tk.W)
         
         self.update_statistics()
     

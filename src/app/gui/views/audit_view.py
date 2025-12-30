@@ -1,4 +1,4 @@
-"""AuditView - Page d'audit et nettoyage (version complète)"""
+"""AuditView - Page d'audit et nettoyage (version moderne)"""
 
 import tkinter as tk
 from tkinter import messagebox
@@ -7,6 +7,10 @@ from pathlib import Path
 from datetime import datetime
 from src.app.gui.views.base_view import BaseView
 from src.app.gui.widgets.kpi_widget import KPICard
+from src.app.gui.widgets.modern_components import (
+    ModernSection, ModernCard, ActionBar, FilterBar, StatsGrid
+)
+from src.app.gui import theme
 from src.services.quality.data_cleaner import DataCleaner
 from src.services.quality.audit_report import generate_txt_report, generate_html_report
 from src.utils.logger import setup_logger
@@ -16,104 +20,108 @@ logger = setup_logger(__name__)
 
 
 class AuditView(BaseView):
-    """Page d'audit et nettoyage des données"""
+    """Page d'audit et nettoyage des données avec design moderne"""
     
     def create_widgets(self):
-        """Crée les widgets de la page d'audit"""
+        """Crée les widgets de la page d'audit avec design moderne et SCROLL"""
         
-        # Titre
-        title = ttk.Label(
-            self,
-            text="🔍 Audit & Nettoyage",
-            font=("Segoe UI", 18, "bold")
+        # Frame scrollable
+        from src.app.gui.widgets.scrollable_frame import ScrollableFrame
+        scroll_frame = ScrollableFrame(self)
+        scroll_frame.pack(fill=tk.BOTH, expand=True)
+        scroll_content = scroll_frame.get_content_frame()
+        
+        # Section principale
+        main_section = ModernSection(
+            scroll_content,
+            title="Audit & Nettoyage",
+            icon="🔍",
+            description="Détection de doublons, valeurs aberrantes, imputation des NA, normalisation"
         )
-        title.pack(pady=10)
+        main_section.pack(fill=tk.BOTH, expand=True, padx=15, pady=15)
         
-        # Description
-        desc = ttk.Label(
-            self,
-            text="Détection de doublons, valeurs aberrantes, imputation des NA, normalisation.",
-            wraplength=600
+        content = main_section.get_content_frame()
+        
+        # Barre de filtres moderne
+        self.filter_bar = FilterBar(content)
+        self.filter_bar.pack(fill=tk.X, pady=(0, 20))
+        
+        self.region_combo = self.filter_bar.add_filter(
+            "Région",
+            ["Toutes", "Île-de-France", "Bretagne", "Occitanie"],
+            default="Toutes"
         )
-        desc.pack(pady=5)
         
-        # Options de filtrage
-        filter_frame = ttk.Labelframe(self, text="Filtres", padding=10)
-        filter_frame.pack(fill=tk.X, padx=10, pady=10)
-        ttk.Label(filter_frame, text="Région:").pack(side=tk.LEFT, padx=5)
-        self.region_combo = ttk.Combobox(
-            filter_frame,
-            values=["Toutes", "Île-de-France", "Bretagne", "Occitanie"],
-            state="readonly",
-            width=20
+        self.age_combo = self.filter_bar.add_filter(
+            "Tranche d'âge",
+            ["Tous", "18-30", "30-50", "50+"],
+            default="Tous"
         )
-        self.region_combo.pack(side=tk.LEFT, padx=5)
-        self.region_combo.set("Toutes")
-        ttk.Label(filter_frame, text="Tranche d'âge:").pack(side=tk.LEFT, padx=5)
-        self.age_combo = ttk.Combobox(
-            filter_frame,
-            values=["Tous", "18-30", "30-50", "50+"],
-            state="readonly",
-            width=15
+        
+        # Barre d'actions moderne
+        action_bar = ActionBar(content)
+        action_bar.pack(fill=tk.X, pady=(0, 20))
+        
+        action_bar.add_button(
+            "Lancer Audit",
+            icon="▶️",
+            style="info",
+            size="normal",
+            command=self.run_audit
         )
-        self.age_combo.pack(side=tk.LEFT, padx=5)
-        self.age_combo.set("Tous")
         
-        # Boutons d'action
-        action_frame = ttk.Frame(self)
-        action_frame.pack(pady=12)
-        
-        btn_audit = ttk.Button(
-            action_frame,
-            text="▶️ Lancer Audit",
-            command=self.run_audit,
-            width=20,
-            bootstyle="info"
+        action_bar.add_button(
+            "Nettoyer",
+            icon="🧹",
+            style="warning",
+            size="normal",
+            command=self.run_cleaning
         )
-        btn_audit.pack(side=tk.LEFT, padx=8)
         
-        btn_clean = ttk.Button(
-            action_frame,
-            text="🧹 Nettoyer",
-            command=self.run_cleaning,
-            width=20,
-            bootstyle="warning"
+        action_bar.add_button(
+            "Générer rapport",
+            icon="📋",
+            style="success",
+            size="normal",
+            command=self.generate_report
         )
-        btn_clean.pack(side=tk.LEFT, padx=8)
         
-        btn_report = ttk.Button(
-            action_frame,
-            text="📋 Générer rapport",
-            command=self.generate_report,
-            width=20,
-            bootstyle="success"
-        )
-        btn_report.pack(side=tk.LEFT, padx=8)
-        
-        # KPI summary
-        kpi_row = ttk.Frame(self)
-        kpi_row.pack(fill=tk.X, padx=10, pady=(10, 5))
+        # Grille de KPIs moderne
+        kpi_grid = StatsGrid(content, columns=3)
+        kpi_grid.pack(fill=tk.X, pady=(0, 20))
 
-        self.kpi_dup = KPICard(kpi_row, "🧩 Doublons", "0", "Doublons détectés", color="#ff6b6b")
-        self.kpi_dup.pack(side=tk.LEFT, expand=True, fill=tk.X, padx=5)
+        self.kpi_dup = KPICard(kpi_grid, "🧩 Doublons", "0", "Doublons détectés", color=theme.DANGER)
+        kpi_grid.add_stat_card(self.kpi_dup, row=0, col=0)
 
-        self.kpi_out = KPICard(kpi_row, "⚠️ Outliers", "0", "Valeurs aberrantes", color="#f39c12")
-        self.kpi_out.pack(side=tk.LEFT, expand=True, fill=tk.X, padx=5)
+        self.kpi_out = KPICard(kpi_grid, "⚠️ Outliers", "0", "Valeurs aberrantes", color=theme.WARNING)
+        kpi_grid.add_stat_card(self.kpi_out, row=0, col=1)
 
-        self.kpi_na = KPICard(kpi_row, "❌ Manquants", "0", "NA / Invalides", color="#6c757d")
-        self.kpi_na.pack(side=tk.LEFT, expand=True, fill=tk.X, padx=5)
+        self.kpi_na = KPICard(kpi_grid, "❌ Manquants", "0", "NA / Invalides", color=theme.SECONDARY)
+        kpi_grid.add_stat_card(self.kpi_na, row=0, col=2)
 
-        # Details table
-        details_frame = ttk.Frame(self)
-        details_frame.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
+        # Carte de détails moderne
+        details_card = ModernCard(content, title="Détails de l'audit", padding=15)
+        details_card.pack(fill=tk.BOTH, expand=True)
+        details_content = details_card.get_content_frame()
 
         cols = ("Type", "Détail")
-        self.tree = ttk.Treeview(details_frame, columns=cols, show="headings", height=12)
+        self.tree = ttk.Treeview(
+            details_content,
+            columns=cols,
+            show="headings",
+            height=12,
+            bootstyle="secondary"
+        )
         for c in cols:
             self.tree.heading(c, text=c)
             self.tree.column(c, width=300 if c=="Détail" else 120)
 
-        scrollbar = ttk.Scrollbar(details_frame, orient=tk.VERTICAL, command=self.tree.yview)
+        scrollbar = ttk.Scrollbar(
+            details_content,
+            orient=tk.VERTICAL,
+            command=self.tree.yview,
+            bootstyle="secondary-round"
+        )
         self.tree.configure(yscroll=scrollbar.set)
         self.tree.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         scrollbar.pack(side=tk.RIGHT, fill=tk.Y)

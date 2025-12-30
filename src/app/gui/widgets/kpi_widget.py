@@ -6,6 +6,7 @@ Cartes, chiffres, jauge de risque
 import tkinter as tk
 import ttkbootstrap as ttk
 from typing import Optional
+from src.app.gui import theme
 
 
 class KPICard(ttk.Frame):
@@ -15,7 +16,7 @@ class KPICard(ttk.Frame):
     """
     
     def __init__(self, parent, title: str, value: str, subtitle: str = "", 
-                 color: str = "#3498db", **kwargs):
+                 color: str = theme.PRIMARY, **kwargs):
         """
         Crée une carte KPI
         
@@ -42,44 +43,117 @@ class KPICard(ttk.Frame):
         self._create_widgets()
     
     def _create_widgets(self):
-        """Crée les widgets internes"""
+        """Crée les widgets internes avec design moderne, coloré et OMBRE RÉELLE avec Canvas"""
         
-        # Cadre supérieur avec couleur
-        top_frame = tk.Frame(self, bg=self.color, height=5)
+        # Container pour l'ombre avec Canvas
+        shadow_container = tk.Frame(self, bg=theme.BACKGROUND)
+        shadow_container.pack(fill=tk.BOTH, expand=True)
+        
+        # Canvas pour dessiner l'ombre
+        shadow_canvas = tk.Canvas(
+            shadow_container,
+            bg=theme.BACKGROUND,
+            highlightthickness=0,
+            borderwidth=0
+        )
+        shadow_canvas.pack(fill=tk.BOTH, expand=True)
+        
+        shadow_depth = 6
+        
+        def draw_shadows(event=None):
+            """Dessine les ombres sur le canvas"""
+            shadow_canvas.delete("shadow")
+            width = shadow_canvas.winfo_width()
+            height = shadow_canvas.winfo_height()
+            
+            if width > 0 and height > 0:
+                for i in range(shadow_depth):
+                    offset = i + 1
+                    alpha = max(0.04, 0.16 - (i * 0.02))
+                    gray_value = min(200, int(140 * alpha))
+                    shadow_color = f"#{gray_value:02x}{gray_value:02x}{gray_value:02x}"
+                    
+                    shadow_canvas.create_rectangle(
+                        offset, offset,
+                        width - shadow_depth + offset,
+                        height - shadow_depth + offset,
+                        fill=shadow_color,
+                        outline="",
+                        tags="shadow"
+                    )
+        
+        shadow_canvas.bind("<Configure>", draw_shadows)
+        
+        # Container principal avec ombre (créé comme fenêtre sur canvas)
+        card_container = tk.Frame(
+            shadow_canvas,
+            bg=theme.SURFACE,
+            relief=tk.FLAT,
+            borderwidth=1,
+            highlightbackground=theme.BORDER_COLOR,
+            highlightthickness=1
+        )
+        
+        def position_card(event=None):
+            shadow_canvas.update_idletasks()
+            shadow_canvas.delete("card_widget")
+            width = max(1, shadow_canvas.winfo_width() - (shadow_depth * 2))
+            height = max(1, shadow_canvas.winfo_height() - (shadow_depth * 2))
+            if width > 0 and height > 0:
+                shadow_canvas.create_window(
+                    shadow_depth, shadow_depth,
+                    width=width,
+                    height=height,
+                    anchor="nw",
+                    window=card_container,
+                    tags="card_widget"
+                )
+        
+        shadow_canvas.bind("<Configure>", position_card)
+        
+        # Cadre supérieur avec couleur d'accent plus épais
+        top_frame = tk.Frame(card_container, bg=self.color, height=6)
         top_frame.pack(fill=tk.X)
         
-        # Cadre principal
-        main_frame = tk.Frame(self, bg="#f0f0f0")
-        main_frame.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
+        # Cadre principal avec fond blanc et bordure
+        main_frame = tk.Frame(
+            card_container, 
+            bg=theme.SURFACE,
+            relief=tk.FLAT,
+            borderwidth=1,
+            highlightbackground=theme.BORDER_COLOR,
+            highlightthickness=1
+        )
+        main_frame.pack(fill=tk.BOTH, expand=True, padx=12, pady=12)
         
-        # Titre
+        # Titre avec icône et couleur - BIEN VISIBLE
         title_label = tk.Label(
             main_frame,
             text=self.title_text,
-            font=("Segoe UI", 10),
-            bg="#f0f0f0",
-            fg="#666",
+            font=("Segoe UI", 11, "bold"),
+            bg=theme.SURFACE,
+            fg=theme.TEXT_MAIN,  # Texte principal foncé pour meilleure lisibilité
         )
-        title_label.pack(anchor=tk.W)
+        title_label.pack(anchor=tk.W, pady=(0, 8))
         
-        # Valeur (gros)
+        # Valeur (très gros et coloré) - BIEN VISIBLE
         value_label = tk.Label(
             main_frame,
             text=self.value_text,
-            font=("Segoe UI", 24, "bold"),
-            bg="#f0f0f0",
-            fg=self.color,
+            font=("Segoe UI", 32, "bold"),
+            bg=theme.SURFACE,
+            fg=self.color,  # Couleur vive pour la valeur
         )
-        value_label.pack(anchor=tk.W)
+        value_label.pack(anchor=tk.W, pady=(0, 6))
         
-        # Sous-titre
+        # Sous-titre - BIEN VISIBLE
         if self.subtitle_text:
             subtitle_label = tk.Label(
                 main_frame,
                 text=self.subtitle_text,
-                font=("Segoe UI", 9),
-                bg="#f0f0f0",
-                fg="#999",
+                font=("Segoe UI", 10),
+                bg=theme.SURFACE,
+                fg=theme.TEXT_SECONDARY,  # Texte secondaire pour meilleure lisibilité
             )
             subtitle_label.pack(anchor=tk.W)
     
@@ -110,9 +184,9 @@ class RiskGauge(ttk.Frame):
         
         self.risk_level = risk_level
         self.color_map = {
-            "BAS": "#51cf66",
-            "MOYEN": "#ffa500",
-            "ÉLEVÉ": "#ff6b6b",
+            "BAS": theme.RISK_LOW,
+            "MOYEN": theme.RISK_MEDIUM,
+            "ÉLEVÉ": theme.RISK_HIGH,
         }
         
         self._create_widgets()
@@ -120,15 +194,19 @@ class RiskGauge(ttk.Frame):
     def _create_widgets(self):
         """Crée les widgets"""
         
-        # Cadre
-        frame = tk.Frame(self, bg=self.color_map.get(self.risk_level, "#95a5a6"), height=30)
+        # Cadre coloré
+        frame = tk.Frame(
+            self,
+            bg=self.color_map.get(self.risk_level, theme.SECONDARY),
+            height=30,
+        )
         frame.pack(fill=tk.X, padx=10, pady=5)
         
         label = tk.Label(
             frame,
             text=f"Risque Global: {self.risk_level}",
             font=("Segoe UI", 12, "bold"),
-            bg=self.color_map.get(self.risk_level, "#95a5a6"),
+            bg=self.color_map.get(self.risk_level, theme.SECONDARY),
             fg="white",
             pady=5,
         )
@@ -152,13 +230,13 @@ class BadgeWidget(tk.Frame):
         super().__init__(parent, **kwargs)
         
         colors = {
-            "info": "#3498db",
-            "success": "#51cf66",
-            "warning": "#ffa500",
-            "danger": "#ff6b6b",
+            "info": theme.INFO,
+            "success": theme.SUCCESS,
+            "warning": theme.WARNING,
+            "danger": theme.DANGER,
         }
         
-        color = colors.get(badge_type, "#3498db")
+        color = colors.get(badge_type, theme.INFO)
         
         badge = tk.Label(
             self,

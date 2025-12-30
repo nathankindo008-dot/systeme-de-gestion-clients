@@ -1,4 +1,4 @@
-"""ExportView - Page d'exportation (version complète)"""
+"""ExportView - Page d'exportation (version moderne)"""
 
 import tkinter as tk
 from tkinter import messagebox, filedialog
@@ -6,6 +6,10 @@ import ttkbootstrap as ttk
 from pathlib import Path
 
 from src.app.gui.views.base_view import BaseView
+from src.app.gui.widgets.modern_components import (
+    ModernSection, ModernCard, ActionBar
+)
+from src.app.gui import theme
 from src.services.export.excel_exporter import ExcelExporter
 try:
   from src.services.export.pdf_exporter import PDFExporter
@@ -18,79 +22,99 @@ logger = setup_logger(__name__)
 
 
 class ExportView(BaseView):
-  """Page d'exportation des données"""
+  """Page d'exportation des données avec design moderne"""
     
   def create_widgets(self):
-    """Crée les widgets de la page"""
+    """Crée les widgets de la page avec design moderne et SCROLL"""
         
-    # Titre
-    title = ttk.Label(
-      self,
-      text="💾 Exportation des Données",
-      font=("Segoe UI", 18, "bold")
+    # Frame scrollable
+    from src.app.gui.widgets.scrollable_frame import ScrollableFrame
+    scroll_frame = ScrollableFrame(self)
+    scroll_frame.pack(fill=tk.BOTH, expand=True)
+    scroll_content = scroll_frame.get_content_frame()
+        
+    # Section principale
+    main_section = ModernSection(
+      scroll_content,
+      title="Exportation des Données",
+      icon="💾",
+      description="Exportez vos données en Excel ou PDF"
     )
-    title.pack(pady=10)
+    main_section.pack(fill=tk.BOTH, expand=True, padx=15, pady=15)
+    
+    content = main_section.get_content_frame()
         
-    desc = ttk.Label(
-      self,
-      text="Exportez vos données en Excel ou PDF",
-      wraplength=600
+    # Carte Excel moderne
+    excel_card = ModernCard(content, title="Exportation Excel", padding=20)
+    excel_card.pack(fill=tk.X, pady=(0, 20))
+    excel_content = excel_card.get_content_frame()
+    
+    excel_action_bar = ActionBar(excel_content)
+    excel_action_bar.pack(fill=tk.X)
+    
+    excel_action_bar.add_button(
+      "Clients en Excel",
+      icon="📊",
+      style="primary",
+      size="normal",
+      command=self.export_clients_excel
     )
-    desc.pack(pady=5)
-        
-    # ====== EXCEL ======
-    excel_frame = ttk.Labelframe(self, text="Exportation Excel", padding=15)
-    excel_frame.pack(fill=tk.X, padx=10, pady=10)
-        
-    btn_clients = ttk.Button(
-      excel_frame,
-      text="📊 Clients en Excel",
-      command=self.export_clients_excel,
-      width=25
+    
+    excel_action_bar.add_button(
+      "Scores en Excel",
+      icon="🎯",
+      style="success",
+      size="normal",
+      command=self.export_scores_excel
     )
-    btn_clients.pack(side=tk.LEFT, padx=5)
-        
-    btn_scores = ttk.Button(
-      excel_frame,
-      text="🎯 Scores en Excel",
-      command=self.export_scores_excel,
-      width=25
+    
+    excel_action_bar.add_button(
+      "Rapport Complet Excel",
+      icon="📋",
+      style="info",
+      size="normal",
+      command=self.export_complete_excel
     )
-    btn_scores.pack(side=tk.LEFT, padx=5)
         
-    btn_complete = ttk.Button(
-      excel_frame,
-      text="📋 Rapport Complet Excel",
-      command=self.export_complete_excel,
-      width=25
+    # Carte PDF moderne
+    pdf_card = ModernCard(content, title="Exportation PDF", padding=20)
+    pdf_card.pack(fill=tk.X, pady=(0, 20))
+    pdf_content = pdf_card.get_content_frame()
+    
+    pdf_action_bar = ActionBar(pdf_content)
+    pdf_action_bar.pack(fill=tk.X)
+    
+    pdf_action_bar.add_button(
+      "Rapport Complet PDF",
+      icon="📄",
+      style="danger",
+      size="large",
+      command=self.export_report_pdf
     )
-    btn_complete.pack(side=tk.LEFT, padx=5)
         
-    # ====== PDF ======
-    pdf_frame = ttk.Labelframe(self, text="Exportation PDF", padding=15)
-    pdf_frame.pack(fill=tk.X, padx=10, pady=10)
+    # Carte de résultats moderne
+    results_card = ModernCard(content, title="Statut de l'exportation", padding=15)
+    results_card.pack(fill=tk.BOTH, expand=True)
+    results_content = results_card.get_content_frame()
         
-    btn_pdf = ttk.Button(
-      pdf_frame,
-      text="📄 Rapport Complet PDF",
-      command=self.export_report_pdf,
-      width=25
+    self.results_text = tk.Text(
+      results_content,
+      height=15,
+      width=140,
+      bg=theme.SURFACE,
+      fg=theme.TEXT_MAIN,
+      font=("Consolas", 10),
+      relief=tk.FLAT,
+      borderwidth=0,
+      padx=10,
+      pady=10
     )
-    btn_pdf.pack(side=tk.LEFT, padx=5)
-        
-    # ====== RÉSULTATS ======
-    results_label = ttk.Label(
-      self,
-      text="Statut de l'exportation",
-      font=("Segoe UI", 12, "bold")
+    scrollbar = ttk.Scrollbar(
+      results_content,
+      orient=tk.VERTICAL,
+      command=self.results_text.yview,
+      bootstyle="secondary-round"
     )
-    results_label.pack(pady=10)
-        
-    results_frame = ttk.Frame(self)
-    results_frame.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
-        
-    self.results_text = tk.Text(results_frame, height=15, width=140)
-    scrollbar = ttk.Scrollbar(results_frame, orient=tk.VERTICAL, command=self.results_text.yview)
     self.results_text.config(yscroll=scrollbar.set)
         
     self.results_text.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)

@@ -1,4 +1,4 @@
-"""ImportView - Page d'importation CSV/XLSX (version simple mais fonctionnelle)"""
+"""ImportView - Page d'importation CSV/XLSX (version moderne)"""
 
 import tkinter as tk
 from tkinter import filedialog, messagebox
@@ -6,82 +6,107 @@ import ttkbootstrap as ttk
 from pathlib import Path
 import pandas as pd
 from src.app.gui.views.base_view import BaseView
+from src.app.gui.widgets.modern_components import (
+    ModernSection, ModernCard, ActionBar, InfoBox
+)
+from src.app.gui import theme
 from src.utils.logger import setup_logger
 
 logger = setup_logger(__name__)
 
 
 class ImportView(BaseView):
-    """Page d'importation de données CSV/XLSX"""
+    """Page d'importation de données CSV/XLSX avec design moderne"""
     
     def create_widgets(self):
-        """Crée les widgets de la page d'import"""
+        """Crée les widgets de la page d'import avec design moderne et SCROLL"""
         
-        # Titre
-        title = ttk.Label(
-            self,
-            text="📥 Importation de Données",
-            font=("Segoe UI", 18, "bold")
+        # Frame scrollable
+        from src.app.gui.widgets.scrollable_frame import ScrollableFrame
+        scroll_frame = ScrollableFrame(self)
+        scroll_frame.pack(fill=tk.BOTH, expand=True)
+        scroll_content = scroll_frame.get_content_frame()
+        
+        # Section principale
+        main_section = ModernSection(
+            scroll_content,
+            title="Importation de Données",
+            icon="📥",
+            description="Importez vos données clients depuis un fichier CSV ou Excel"
         )
-        title.pack(pady=10)
+        main_section.pack(fill=tk.BOTH, expand=True, padx=15, pady=15)
         
-        # Description
-        desc = ttk.Label(
-            self,
-            text="Sélectionnez un fichier CSV ou XLSX à importer.",
-            wraplength=600
+        content = main_section.get_content_frame()
+        
+        # InfoBox
+        info = InfoBox(
+            content,
+            "Formats supportés: CSV (.csv), Excel (.xlsx, .xls). Les colonnes doivent inclure: nom, prenom, age, sexe, revenu, region, anciennete, score_initial.",
+            type="info"
         )
-        desc.pack(pady=5)
+        info.pack(fill=tk.X, pady=(0, 20))
         
-        # Zone de boutons
-        button_frame = ttk.Frame(self)
-        button_frame.pack(pady=20)
+        # Barre d'actions moderne
+        action_bar = ActionBar(content)
+        action_bar.pack(fill=tk.X, pady=(0, 20))
         
-        btn_csv = ttk.Button(
-            button_frame,
-            text="📄 Importer CSV",
-            command=self.import_csv,
-            width=20
+        action_bar.add_button(
+            "Importer CSV",
+            icon="📄",
+            style="primary",
+            size="large",
+            command=self.import_csv
         )
-        btn_csv.pack(side=tk.LEFT, padx=10)
         
-        btn_excel = ttk.Button(
-            button_frame,
-            text="📊 Importer Excel",
-            command=self.import_excel,
-            width=20
+        action_bar.add_button(
+            "Importer Excel",
+            icon="📊",
+            style="success",
+            size="large",
+            command=self.import_excel
         )
-        btn_excel.pack(side=tk.LEFT, padx=10)
         
-        # Zone de prévisualisation
-        preview_label = ttk.Label(
-            self, 
-            text="Aperçu des données", 
-            font=("Segoe UI", 12, "bold")
+        # Carte de prévisualisation moderne
+        preview_card = ModernCard(content, title="Aperçu des données", padding=15)
+        preview_card.pack(fill=tk.BOTH, expand=True, pady=(0, 20))
+        preview_content = preview_card.get_content_frame()
+        
+        self.preview_text = tk.Text(
+            preview_content,
+            height=15,
+            width=140,
+            bg=theme.SURFACE,
+            fg=theme.TEXT_MAIN,
+            font=("Consolas", 9),
+            relief=tk.FLAT,
+            borderwidth=0,
+            padx=10,
+            pady=10
         )
-        preview_label.pack(pady=10)
-        
-        # Frame avec scrollbar pour la preview
-        preview_frame = ttk.Frame(self)
-        preview_frame.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
-        
-        self.preview_text = tk.Text(preview_frame, height=12, width=140)
-        scrollbar = ttk.Scrollbar(preview_frame, orient=tk.VERTICAL, command=self.preview_text.yview)
+        scrollbar = ttk.Scrollbar(
+            preview_content,
+            orient=tk.VERTICAL,
+            command=self.preview_text.yview,
+            bootstyle="secondary-round"
+        )
         self.preview_text.config(yscroll=scrollbar.set)
         
         self.preview_text.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
         
-        # Statut
-        status_frame = ttk.Frame(self)
-        status_frame.pack(fill=tk.X, padx=10, pady=5)
+        # Carte de statut moderne
+        status_card = ModernCard(content, padding=15)
+        status_card.pack(fill=tk.X)
+        status_content = status_card.get_content_frame()
         
-        self.status_label = ttk.Label(
-            status_frame, 
+        self.status_label = tk.Label(
+            status_content,
             text="✓ En attente d'importation...",
-            font=("Segoe UI", 10)
+            font=("Segoe UI", 11),
+            bg=theme.SURFACE,
+            fg=theme.SUCCESS
         )
-        self.status_label.pack(side=tk.LEFT)
+        self.status_label.pack(anchor=tk.W)
     
     def import_csv(self):
         """Importe un fichier CSV"""

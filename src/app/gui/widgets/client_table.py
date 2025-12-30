@@ -116,13 +116,21 @@ class ClientTable(ttk.Frame):
         """Charge les clients dans le tableau"""
         self.tree.delete(*self.tree.get_children())
         
+        # Fonction helper pour convertir M/F en Masculin/Féminin
+        def format_sexe(sexe):
+            if sexe == "M":
+                return "Masculin"
+            elif sexe == "F":
+                return "Féminin"
+            return sexe
+        
         for client in self.clients:
             self.tree.insert("", tk.END, values=(
                 client.id_client,
                 client.nom,
                 client.prenom,
                 client.age,
-                client.sexe,
+                format_sexe(client.sexe),
                 f"{client.revenu:,.0f}€",
                 client.region,
                 client.anciennete,

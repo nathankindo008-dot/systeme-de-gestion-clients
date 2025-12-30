@@ -5,22 +5,39 @@ Composants réutilisables (tables, filtres, etc.)
 
 import tkinter as tk
 import ttkbootstrap as ttk
+from src.app.gui import theme
 
 
 class StatusBar(ttk.Frame):
     """
-    Barre de statut personnalisée
+    Barre de statut personnalisée avec fond bleu clair
     Affiche les infos: nb clients, transactions, scores
     """
     
     def __init__(self, parent):
-        super().__init__(parent, relief=tk.SUNKEN, padding=5)
+        super().__init__(parent, relief=tk.SUNKEN, padding=8)
         
-        self.status_label = ttk.Label(self, text="Prêt", bootstyle="secondary")
-        self.status_label.pack(side=tk.LEFT, fill=tk.X, expand=True)
+        # Container avec fond bleu clair
+        container = tk.Frame(self, bg=theme.PRIMARY_VERY_LIGHT)
+        container.pack(fill=tk.BOTH, expand=True)
         
-        self.stats_label = ttk.Label(self, text="Clients: 0 | Transactions: 0 | Scores: 0", bootstyle="info")
-        self.stats_label.pack(side=tk.RIGHT)
+        self.status_label = tk.Label(
+            container, 
+            text="Prêt", 
+            bg=theme.PRIMARY_VERY_LIGHT,
+            fg=theme.TEXT_MAIN,
+            font=("Segoe UI", 10, "bold")
+        )
+        self.status_label.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=5)
+        
+        self.stats_label = tk.Label(
+            container, 
+            text="Clients: 0 | Transactions: 0 | Scores: 0", 
+            bg=theme.PRIMARY_VERY_LIGHT,
+            fg=theme.PRIMARY_DARK,
+            font=("Segoe UI", 10, "bold")
+        )
+        self.stats_label.pack(side=tk.RIGHT, padx=5)
     
     def set_status(self, message: str):
         """Met à jour le message de statut"""

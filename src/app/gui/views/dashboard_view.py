@@ -1,4 +1,4 @@
-"""DashboardView - Page d'accueil avec KPIs (version complète)"""
+"""DashboardView - Page d'accueil avec KPIs (version moderne et sophistiquée)"""
 
 import tkinter as tk
 import ttkbootstrap as ttk
@@ -6,6 +6,10 @@ from datetime import datetime
 
 from src.app.gui.views.base_view import BaseView
 from src.app.gui.widgets.kpi_widget import KPICard, RiskGauge, BadgeWidget
+from src.app.gui.widgets.modern_components import (
+    ModernSection, FilterBar, StatsGrid, ModernCard, ActionBar, InfoBox
+)
+from src.app.gui import theme
 from src.services.analytics.analyzer import Analyzer
 from src.services.scoring.scoring_model import ScoringModel
 from src.services.anomaly.anomaly_detector import AnomalyDetector
@@ -15,154 +19,184 @@ logger = setup_logger(__name__)
 
 
 class DashboardView(BaseView):
-    """Page d'accueil - Dashboard principal"""
+    """Page d'accueil - Dashboard principal avec design moderne"""
     
     def create_widgets(self):
-        """Crée les widgets du dashboard"""
+        """Crée les widgets du dashboard avec design moderne et SCROLL"""
         
-        # ====== HEADER ======
-        header_frame = ttk.Frame(self)
-        header_frame.pack(fill=tk.X, padx=10, pady=10)
+        # Container avec scrollbar pour tout le contenu
+        canvas_container = tk.Frame(self, bg=theme.BACKGROUND)
+        canvas_container.pack(fill=tk.BOTH, expand=True)
         
-        title = ttk.Label(
-            header_frame,
-            text="📊 Dashboard SIGASC",
-            font=("Segoe UI", 20, "bold")
+        # Canvas pour le scroll
+        canvas = tk.Canvas(canvas_container, bg=theme.BACKGROUND, highlightthickness=0)
+        scrollbar = ttk.Scrollbar(canvas_container, orient=tk.VERTICAL, command=canvas.yview, bootstyle="primary-round")
+        scrollable_frame = tk.Frame(canvas, bg=theme.BACKGROUND)
+        
+        scrollable_frame.bind(
+            "<Configure>",
+            lambda e: canvas.configure(scrollregion=canvas.bbox("all"))
         )
-        title.pack(side=tk.LEFT)
         
-        self.time_label = ttk.Label(
+        canvas.create_window((0, 0), window=scrollable_frame, anchor="nw")
+        canvas.configure(yscrollcommand=scrollbar.set)
+        
+        # Bind mousewheel
+        def _on_mousewheel(event):
+            canvas.yview_scroll(int(-1 * (event.delta / 120)), "units")
+        canvas.bind_all("<MouseWheel>", _on_mousewheel)
+        
+        canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+        
+        # Section principale dans le frame scrollable
+        main_section = ModernSection(
+            scrollable_frame,
+            title="Dashboard SIGASC",
+            icon="📊",
+            description="Vue d'ensemble de vos données clients, scores et risques"
+        )
+        main_section.pack(fill=tk.BOTH, expand=True, padx=15, pady=15)
+        
+        content = main_section.get_content_frame()
+        
+        # Header avec heure
+        header_frame = tk.Frame(content, bg=theme.BACKGROUND)
+        header_frame.pack(fill=tk.X, pady=(0, 20))
+        
+        self.time_label = tk.Label(
             header_frame,
             text="",
-            font=("Segoe UI", 10)
+            font=("Segoe UI", 11),
+            bg=theme.BACKGROUND,
+            fg=theme.TEXT_MUTED
         )
         self.time_label.pack(side=tk.RIGHT)
-        
-        # Mettre à jour l'heure
         self.update_time()
         
-        # ====== FILTRES RAPIDES ======
-        filter_frame = ttk.Frame(self)
-        filter_frame.pack(fill=tk.X, padx=10, pady=4)
-
-        ttk.Label(filter_frame, text="Région:").pack(side=tk.LEFT, padx=6)
-        self.region_combo = ttk.Combobox(
-            filter_frame,
-            values=["Toutes", "Île-de-France", "Bretagne", "Occitanie"],
-            state="readonly",
-            width=18
+        # Barre de filtres moderne
+        self.filter_bar = FilterBar(content)
+        self.filter_bar.pack(fill=tk.X, pady=(0, 20))
+        
+        self.region_combo = self.filter_bar.add_filter(
+            "Région",
+            ["Toutes", "Île-de-France", "Bretagne", "Occitanie"],
+            default="Toutes",
+            callback=self.refresh_dashboard
         )
-        self.region_combo.pack(side=tk.LEFT, padx=4)
-        self.region_combo.set("Toutes")
-
-        ttk.Label(filter_frame, text="Tranche d'âge:").pack(side=tk.LEFT, padx=6)
-        self.age_combo = ttk.Combobox(
-            filter_frame,
-            values=["Tous", "18-30", "30-50", "50+"],
-            state="readonly",
-            width=12
+        
+        self.age_combo = self.filter_bar.add_filter(
+            "Tranche d'âge",
+            ["Tous", "18-30", "30-50", "50+"],
+            default="Tous",
+            callback=self.refresh_dashboard
         )
-        self.age_combo.pack(side=tk.LEFT, padx=4)
-        self.age_combo.set("Tous")
         
-        # Séparateur
-        sep = ttk.Separator(self, orient=tk.HORIZONTAL)
-        sep.pack(fill=tk.X, padx=10, pady=5)
+        # Grille de KPIs moderne
+        kpi_grid = StatsGrid(content, columns=2)
+        kpi_grid.pack(fill=tk.X, pady=(0, 20))
         
-        # ====== KPIs PRINCIPAUX ======
-        kpi_frame = ttk.Labelframe(self, text="Indicateurs Clés", padding=10)
-        kpi_frame.pack(fill=tk.BOTH, padx=10, pady=10)
-        
-        # Grille 2x2
-        kpi_frame.columnconfigure(0, weight=1)
-        kpi_frame.columnconfigure(1, weight=1)
-        
-        # KPI 1: Nombre de clients
+        # KPI Cards
         self.kpi_clients = KPICard(
-            kpi_frame,
+            kpi_grid,
             "👥 Clients",
             "0",
             "Clients en base",
-            color="#3498db"
+            color=theme.KPI_CLIENTS
         )
-        self.kpi_clients.grid(row=0, column=0, sticky="nsew", padx=5, pady=5)
+        kpi_grid.add_stat_card(self.kpi_clients, row=0, col=0)
         
-        # KPI 2: Nombre de scores
         self.kpi_scores = KPICard(
-            kpi_frame,
+            kpi_grid,
             "🎯 Scores",
             "0",
             "Clients scorés",
-            color="#51cf66"
+            color=theme.KPI_SCORES
         )
-        self.kpi_scores.grid(row=0, column=1, sticky="nsew", padx=5, pady=5)
+        kpi_grid.add_stat_card(self.kpi_scores, row=0, col=1)
         
-        # KPI 3: Nombre de transactions
         self.kpi_transactions = KPICard(
-            kpi_frame,
+            kpi_grid,
             "💳 Transactions",
             "0",
             "Transactions totales",
-            color="#f39c12"
+            color=theme.KPI_TRANSACTIONS
         )
-        self.kpi_transactions.grid(row=1, column=0, sticky="nsew", padx=5, pady=5)
+        kpi_grid.add_stat_card(self.kpi_transactions, row=1, col=0)
         
-        # KPI 4: Anomalies
         self.kpi_anomalies = KPICard(
-            kpi_frame,
+            kpi_grid,
             "⚠️ Anomalies",
             "0",
             "Anomalies détectées",
-            color="#ff6b6b"
+            color=theme.KPI_ANOMALIES
         )
-        self.kpi_anomalies.grid(row=1, column=1, sticky="nsew", padx=5, pady=5)
+        kpi_grid.add_stat_card(self.kpi_anomalies, row=1, col=1)
         
-        # ====== RISQUE GLOBAL ======
-        risk_frame = ttk.Labelframe(self, text="Synthèse des Risques", padding=10)
-        risk_frame.pack(fill=tk.X, padx=10, pady=10)
+        # Section Risques avec carte moderne
+        risk_card = ModernCard(content, title="Synthèse des Risques", padding=20)
+        risk_card.pack(fill=tk.X, pady=(0, 20))
+        risk_content = risk_card.get_content_frame()
         
-        self.risk_gauge = RiskGauge(risk_frame, risk_level="BAS")
-        self.risk_gauge.pack(fill=tk.X)
+        self.risk_gauge = RiskGauge(risk_content, risk_level="BAS")
+        self.risk_gauge.pack(fill=tk.X, pady=(0, 15))
         
-        # Distribution des risques en sous-widgets
-        dist_frame = ttk.Frame(risk_frame)
-        dist_frame.pack(fill=tk.X, padx=10, pady=10)
+        # Distribution des risques
+        dist_frame = tk.Frame(risk_content, bg=theme.SURFACE)
+        dist_frame.pack(fill=tk.X)
         
         dist_frame.columnconfigure(0, weight=1)
         dist_frame.columnconfigure(1, weight=1)
         dist_frame.columnconfigure(2, weight=1)
         
         self.badge_bas = BadgeWidget(dist_frame, "BAS: 0", "success")
-        self.badge_bas.grid(row=0, column=0, padx=5, pady=5, sticky="ew")
+        self.badge_bas.grid(row=0, column=0, padx=8, pady=8, sticky="ew")
         
         self.badge_moyen = BadgeWidget(dist_frame, "MOYEN: 0", "warning")
-        self.badge_moyen.grid(row=0, column=1, padx=5, pady=5, sticky="ew")
+        self.badge_moyen.grid(row=0, column=1, padx=8, pady=8, sticky="ew")
         
         self.badge_eleve = BadgeWidget(dist_frame, "ÉLEVÉ: 0", "danger")
-        self.badge_eleve.grid(row=0, column=2, padx=5, pady=5, sticky="ew")
+        self.badge_eleve.grid(row=0, column=2, padx=8, pady=8, sticky="ew")
         
-        # ====== STATISTIQUES ======
-        stats_frame = ttk.Labelframe(self, text="Statistiques Rapides", padding=10)
-        stats_frame.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
+        # Section Statistiques avec carte moderne
+        stats_card = ModernCard(content, title="Statistiques Rapides", padding=20)
+        stats_card.pack(fill=tk.BOTH, expand=True, pady=(0, 20))
+        stats_content = stats_card.get_content_frame()
         
-        self.stats_text = tk.Text(stats_frame, height=8, width=140, bg="#f8f9fa")
-        scrollbar = ttk.Scrollbar(stats_frame, orient=tk.VERTICAL, command=self.stats_text.yview)
+        self.stats_text = tk.Text(
+            stats_content,
+            height=10,
+            width=140,
+            bg=theme.SURFACE,
+            fg=theme.TEXT_MAIN,
+            font=("Consolas", 10),
+            relief=tk.FLAT,
+            borderwidth=0,
+            padx=10,
+            pady=10
+        )
+        scrollbar = ttk.Scrollbar(
+            stats_content,
+            orient=tk.VERTICAL,
+            command=self.stats_text.yview,
+            bootstyle="secondary-round"
+        )
         self.stats_text.config(yscroll=scrollbar.set)
         
         self.stats_text.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
         
-        # Bouton refresh
-        refresh_frame = ttk.Frame(self)
-        refresh_frame.pack(pady=10)
+        # Barre d'actions moderne
+        action_bar = ActionBar(content)
+        action_bar.pack(pady=(10, 0))
         
-        btn_refresh = ttk.Button(
-            refresh_frame,
-            text="🔄 Actualiser",
-            command=self.refresh_dashboard,
-            width=25
+        action_bar.add_button(
+            "Actualiser",
+            icon="🔄",
+            style="primary",
+            size="large",
+            command=self.refresh_dashboard
         )
-        btn_refresh.pack()
         
         # Initialiser
         self.analyzer = Analyzer(self.db) if self.db else None

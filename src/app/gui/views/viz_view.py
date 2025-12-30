@@ -1,8 +1,12 @@
-"""VizView - Page de visualisations (version corrigée - layout)"""
+"""VizView - Page de visualisations (version moderne)"""
 
 import tkinter as tk
 import ttkbootstrap as ttk
 from src.app.gui.views.base_view import BaseView
+from src.app.gui.widgets.modern_components import (
+    ModernSection, ModernCard, ActionBar
+)
+from src.app.gui import theme
 from src.services.analytics.analyzer import Analyzer
 from src.services.analytics.visualizer import Visualizer
 from src.utils.logger import setup_logger
@@ -11,68 +15,85 @@ logger = setup_logger(__name__)
 
 
 class VizView(BaseView):
-    """Page de visualisations avancées"""
+    """Page de visualisations avancées avec design moderne"""
     
     def create_widgets(self):
-        """Crée les widgets de la page de visualisation"""
+        """Crée les widgets de la page de visualisation avec design moderne et SCROLL"""
         
-        # Titre
-        title = ttk.Label(
-            self,
-            text="📈 Visualisations",
-            font=("Segoe UI", 18, "bold")
+        # Frame scrollable pour toute la page
+        from src.app.gui.widgets.scrollable_frame import ScrollableFrame
+        scroll_frame = ScrollableFrame(self)
+        scroll_frame.pack(fill=tk.BOTH, expand=True)
+        scroll_content = scroll_frame.get_content_frame()
+        
+        # Section principale avec padding réduit pour maximiser l'espace
+        main_section = ModernSection(
+            scroll_content,
+            title="Visualisations",
+            icon="📈",
+            description="Graphiques et visualisations de vos données clients"
         )
-        title.pack(pady=5)
+        main_section.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)  # Padding réduit
         
-        # Description (plus court)
-        desc = ttk.Label(
-            self,
-            text="Sélectionnez un graphique à afficher",
-            wraplength=600,
-            font=("Segoe UI", 10)
-        )
-        desc.pack(pady=2)
+        content = main_section.get_content_frame()
         
-        # Types de graphiques (3 lignes de boutons)
-        graph_frame = ttk.Frame(self)
-        graph_frame.pack(fill=tk.X, padx=10, pady=5)
+        # Carte de sélection de graphiques ULTRA-RÉDUITE - très compacte pour maximiser l'espace du graphique
+        graph_card = ModernCard(content, title="Types de graphiques", padding=2)
+        graph_card.pack(fill=tk.X, pady=(0, 2))  # Marge verticale minimale absolue
+        graph_content = graph_card.get_content_frame()
         
         graphs = [
-            ("📊 Âge", "histogram_age"),
-            ("💰 Revenu", "histogram_revenu"),
-            ("📦 Boxplot", "boxplot"),
-            ("🗺️ Régions", "bar_region"),
-            ("🥧 Sexe", "pie_sexe"),
-            ("🎯 Âge/Revenu", "scatter"),
+            ("📊 Âge", "histogram_age", "primary"),
+            ("💰 Revenu", "histogram_revenu", "success"),
+            ("📦 Boxplot", "boxplot", "info"),
+            ("🗺️ Régions", "bar_region", "warning"),
+            ("🥧 Sexe", "pie_sexe", "secondary"),
+            ("🎯 Âge/Revenu", "scatter", "danger"),
         ]
         
-        for i, (label, graph_type) in enumerate(graphs):
+        # Grille ultra-compacte - 6 boutons en 2 lignes de 3
+        graph_grid = tk.Frame(graph_content, bg=theme.SURFACE)
+        graph_grid.pack(fill=tk.X, pady=2)  # Padding ultra-réduit
+        
+        for i, (label, graph_type, style) in enumerate(graphs):
             btn = ttk.Button(
-                graph_frame,
+                graph_grid,
                 text=label,
                 command=lambda gt=graph_type: self.show_graph(gt),
-                width=15
+                width=14,  # Largeur encore réduite
+                bootstyle=style
             )
-            btn.grid(row=i//3, column=i%3, padx=3, pady=3, sticky="ew")
+            # Mettre en 2 lignes de 3 colonnes pour être ultra-compact
+            btn.grid(row=i//3, column=i%3, padx=2, pady=2, sticky="ew")  # Padding ultra-réduit
         
-        # Zone de graphique avec MEILLEUR layout
-        canvas_frame = ttk.Labelframe(self, text="Graphique", padding=2)
-        canvas_frame.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
-        canvas_frame.columnconfigure(0, weight=1)
-        canvas_frame.rowconfigure(0, weight=1)
+        # Configurer la grille
+        for i in range(3):
+            graph_grid.columnconfigure(i, weight=1)
         
-        self.graph_canvas_frame = ttk.Frame(canvas_frame)
-        self.graph_canvas_frame.grid(row=0, column=0, sticky="nsew", padx=2, pady=2)
+        # Carte de graphique moderne - MAXIMISÉE au maximum pour voir entièrement le graphique
+        # Pas de titre pour maximiser l'espace du graphique
+        canvas_card = ModernCard(content, title="", padding=0)  # Pas de titre, padding ZÉRO pour maximiser l'espace
+        canvas_card.pack(fill=tk.BOTH, expand=True)  # Prend tout l'espace disponible
+        canvas_content = canvas_card.get_content_frame()
+        
+        # Container pour le graphique MAXIMISÉ - padding ZÉRO pour maximiser l'espace
+        self.graph_canvas_frame = tk.Frame(
+            canvas_content, 
+            bg=theme.SURFACE
+        )
+        # Utiliser fill et expand avec padding ZÉRO pour maximiser l'espace du graphique
+        self.graph_canvas_frame.pack(fill=tk.BOTH, expand=True, padx=0, pady=0)  # Padding ZÉRO
         self.graph_canvas_frame.columnconfigure(0, weight=1)
         self.graph_canvas_frame.rowconfigure(0, weight=1)
         
-        # Label de statut
-        self.status_label = ttk.Label(
+        # Label de statut avec texte bien visible
+        self.status_label = tk.Label(
             self.graph_canvas_frame,
-            text="Sélectionnez un graphique...",
-            font=("Segoe UI", 11),
+            text="Sélectionnez un graphique ci-dessus...",
+            font=("Segoe UI", 13),
             justify=tk.CENTER,
-            background="#f0f0f0"
+            bg=theme.SURFACE,
+            fg=theme.TEXT_MAIN  # Texte principal pour meilleure visibilité
         )
         self.status_label.pack(expand=True, fill=tk.BOTH)
         

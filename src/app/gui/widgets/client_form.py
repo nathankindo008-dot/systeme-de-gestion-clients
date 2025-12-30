@@ -41,7 +41,13 @@ class ClientForm(ttk.Frame):
         self.var_nom = tk.StringVar(value=client.nom if client else "")
         self.var_prenom = tk.StringVar(value=client.prenom if client else "")
         self.var_age = tk.StringVar(value=str(client.age) if client else "")
-        self.var_sexe = tk.StringVar(value=client.sexe if client else "M")
+        # Convertir M/F en Masculin/Féminin pour l'affichage
+        sexe_display = client.sexe if client else "M"
+        if sexe_display == "M":
+            sexe_display = "Masculin"
+        elif sexe_display == "F":
+            sexe_display = "Féminin"
+        self.var_sexe = tk.StringVar(value=sexe_display)
         self.var_revenu = tk.StringVar(value=str(client.revenu) if client else "")
         self.var_region = tk.StringVar(value=client.region if client else "")
         self.var_anciennete = tk.StringVar(value=str(client.anciennete) if client else "")
@@ -89,12 +95,12 @@ class ClientForm(ttk.Frame):
         entry_age.grid(row=row, column=1, sticky="ew", padx=5, pady=5)
         row += 1
         
-        # SEXE
+        # SEXE - Seulement Masculin et Féminin
         ttk.Label(main_frame, text="Sexe *", font=("Segoe UI", 10)).grid(row=row, column=0, sticky="w", pady=5)
         combo_sexe = ttk.Combobox(
             main_frame,
             textvariable=self.var_sexe,
-            values=["M", "F", "Autre"],
+            values=["Masculin", "Féminin"],
             state="readonly",
             width=28
         )
@@ -107,8 +113,8 @@ class ClientForm(ttk.Frame):
         entry_revenu.grid(row=row, column=1, sticky="ew", padx=5, pady=5)
         row += 1
         
-        # RÉGION
-        ttk.Label(main_frame, text="Région *", font=("Segoe UI", 10)).grid(row=row, column=0, sticky="w", pady=5)
+        # RÉGION - Permet d'ajouter d'autres villes
+        ttk.Label(main_frame, text="Région/Ville *", font=("Segoe UI", 10)).grid(row=row, column=0, sticky="w", pady=5)
         combo_region = ttk.Combobox(
             main_frame,
             textvariable=self.var_region,
@@ -123,8 +129,18 @@ class ClientForm(ttk.Frame):
                 "Normandie",
                 "PACA",
                 "Corse",
+                "Paris",
+                "Lyon",
+                "Marseille",
+                "Toulouse",
+                "Nice",
+                "Nantes",
+                "Strasbourg",
+                "Montpellier",
+                "Bordeaux",
+                "Lille",
             ],
-            state="readonly",
+            state="normal",  # Permet de saisir une ville personnalisée
             width=28
         )
         combo_region.grid(row=row, column=1, sticky="ew", padx=5, pady=5)
@@ -176,12 +192,19 @@ class ClientForm(ttk.Frame):
                 messagebox.showerror("Erreur de validation", error_msg)
                 return
             
+            # Convertir Masculin/Féminin en M/F pour la base de données
+            sexe_value = self.var_sexe.get()
+            if sexe_value == "Masculin":
+                sexe_value = "M"
+            elif sexe_value == "Féminin":
+                sexe_value = "F"
+            
             # Créer l'objet Client
             client = Client(
                 nom=self.var_nom.get().strip(),
                 prenom=self.var_prenom.get().strip(),
                 age=int(self.var_age.get()),
-                sexe=self.var_sexe.get(),
+                sexe=sexe_value,
                 revenu=float(self.var_revenu.get()),
                 region=self.var_region.get(),
                 anciennete=int(self.var_anciennete.get()),

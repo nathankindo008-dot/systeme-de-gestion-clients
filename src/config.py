@@ -54,7 +54,7 @@ LOG_LEVEL = "INFO"  # DEBUG, INFO, WARNING, ERROR, CRITICAL
 WINDOW_TITLE = "SIGASC - Système Intégré de Gestion & Analyse des Clients"
 WINDOW_WIDTH = 1400
 WINDOW_HEIGHT = 800
-THEME = "darkly"  # ttkbootstrap theme: darkly, flatly, litera, etc.
+THEME = "litera"  # ttkbootstrap theme: litera (clair et moderne), cosmo, flatly, etc.
 
 # ============================================================================
 # CONSTANTES MÉTIER
@@ -66,7 +66,7 @@ RISQUE_LEVELS = {
 }
 
 REGIONS = ["Île-de-France", "Auvergne-Rhône-Alpes", "Occitanie", "Nouvelle-Aquitaine", "Bretagne", "Autre"]
-SEXES = ["M", "F", "Autre"]
+SEXES = ["Masculin", "Féminin"]  # Seulement Masculin et Féminin
 
 # Z-score pour détection outliers
 Z_SCORE_THRESHOLD = 3
