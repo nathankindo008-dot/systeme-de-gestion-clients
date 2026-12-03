@@ -266,7 +266,7 @@ pytest --cov=src
 
 Projet de **Programmation Python Orientée Objet** — **ENSEA Abidjan**, AS3, 2025-2026.
 Architecture POO avec plus de 6 classes, conformément au cahier des charges
-([énoncé PDF](./Projet_Programmation_Python_ENSEA_2025_2026%20(1).pdf)).
+([énoncé PDF](./Projet_Programmation_Python_ENSEA_2025_2026%20%281%29.pdf)).
 
 ## 👤 Auteur · Author
 
